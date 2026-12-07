@@ -4,7 +4,8 @@
 # skill cannot reach ../../phases at runtime.
 #
 #   scripts/sync-skills.sh          write the copies
-#   scripts/sync-skills.sh --check  fail if a copy is stale or a skill is malformed
+#   scripts/sync-skills.sh --check  fail if a copy is stale, a skill is malformed,
+#                                   or the plugin manifests disagree
 #
 # phases/ and ADAPTATION.md are the source of truth. Never edit the copies under
 # skills/*/references/ or skills/*/ADAPTATION.md by hand.
@@ -111,5 +112,51 @@ for p in "$ROOT"/phases/*.md; do
   esac
 done
 
+# Plugin manifests. Claude Code reads .claude-plugin/, Codex reads the root
+# plugin.json and .agents/plugins/marketplace.json. Each agent reads its own
+# version, so a release must bump both plugin.json files.
+command -v python3 >/dev/null || { echo "ERROR: python3 is required to check the plugin manifests" >&2; exit 1; }
+if ! version="$(python3 - "$ROOT" <<'PY'
+import json, re, sys
+root = sys.argv[1]
+errors = []
+def load(path):
+    try:
+        with open(f"{root}/{path}") as f:
+            return json.load(f)
+    except (OSError, ValueError) as e:
+        errors.append(f"{path}: {e}")
+        return {}
+claude, portable = load(".claude-plugin/plugin.json"), load("plugin.json")
+claude_mkt, codex_mkt = load(".claude-plugin/marketplace.json"), load(".agents/plugins/marketplace.json")
+name, version = claude.get("name"), claude.get("version", "")
+if portable.get("name") != name:
+    errors.append("plugin.json and .claude-plugin/plugin.json names differ")
+if portable.get("version") != version:
+    errors.append("plugin.json and .claude-plugin/plugin.json versions differ")
+if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+    errors.append(f".claude-plugin/plugin.json version '{version}' is not x.y.z")
+if claude_mkt.get("name") != codex_mkt.get("name"):
+    errors.append("the two marketplace.json files have different names")
+for path, mkt in ((".claude-plugin/marketplace.json", claude_mkt), (".agents/plugins/marketplace.json", codex_mkt)):
+    entries = [e for e in mkt.get("plugins", []) if e.get("name") == name]
+    if not entries:
+        errors.append(f"{path} does not list plugin '{name}'")
+    for e in entries:
+        if "version" in e:
+            errors.append(f"{path} sets a version on '{name}'. Keep versions in the plugin.json files only")
+        if mkt is codex_mkt:
+            policy = e.get("policy", {})
+            if not policy.get("installation") or not policy.get("authentication") or not e.get("category"):
+                errors.append(f"{path} entry '{name}' needs policy.installation, policy.authentication and category")
+for e in errors:
+    print(f"ERROR: {e}", file=sys.stderr)
+print(version)
+sys.exit(1 if errors else 0)
+PY
+)"; then
+  fail=1
+fi
+
 [ "$fail" -eq 0 ] || exit 1
-[ "$CHECK" -eq 1 ] && echo "skills in sync" || echo "skills synced"
+[ "$CHECK" -eq 1 ] && echo "skills and manifests in sync (v$version)" || echo "skills synced (v$version)"

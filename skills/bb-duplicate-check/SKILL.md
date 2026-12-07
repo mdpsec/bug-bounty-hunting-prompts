@@ -11,7 +11,8 @@ supply what a runner normally provides.
 
 ## Before you start
 
-- This phase is read-only and offline. No browsing, no target traffic.
+- Authorized programs only. This phase is read-only and offline. No browsing, no
+  target traffic, no testing, nothing destructive.
 - It needs a private workspace with `manifest.json`, `current/report.md`, and every
   candidate report the manifest lists. A runner normally builds it. Without one,
   build it with the user: copy the current report, list each earlier same-program
