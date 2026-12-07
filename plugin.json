@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "bug-bounty-hunting",
+  "version": "1.0.0",
+  "description": "Evidence-first web bug bounty hunting workflow as phase skills: recon, access, sweep, critical hunt, triage, escalation, a standalone submit-or-not triage gate, and duplicate checks.",
+  "author": {
+    "name": "mdpsec"
+  },
+  "homepage": "https://github.com/mdpsec/bug-bounty-hunting-prompts",
+  "repository": "https://github.com/mdpsec/bug-bounty-hunting-prompts",
+  "license": "MIT",
+  "keywords": [
+    "bug-bounty",
+    "security",
+    "pentest",
+    "triage",
+    "skills"
+  ]
+}

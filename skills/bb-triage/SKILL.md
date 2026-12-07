@@ -11,6 +11,8 @@ runner normally provides.
 
 ## Before you start
 
+- Authorized, in-scope reports only. No new testing and nothing destructive. Never
+  delete a report.
 - Substitute the runner fields this prompt uses: `{{target_display}}`, `{{scope}}`,
   `{{platform}}`, `{{handle}}`, `{{target_norm}}`. Take them from the user or the
   run's scope file. Ask once for anything missing.

@@ -62,14 +62,19 @@ picks the right phase from the skill descriptions, or you call one by name. Plug
 installs prefix the names, for example `bug-bounty-hunting:bb-hunt`. Start with
 `bb-hunt`: it routes to the next phase and runs the adaptation preflight.
 
-Claude Code, one line:
+Claude Code 2.1.292 or later, one line:
 
 ```bash
 claude plugin install bug-bounty-hunting --marketplace mdpsec/bug-bounty-hunting-prompts
 ```
 
-Inside a session (Claude Code 2.1.275 or later), the same thing is
+Inside a session on Claude Code 2.1.275 or later, the same thing is
 `/plugin install bug-bounty-hunting --marketplace mdpsec/bug-bounty-hunting-prompts`.
+On older versions, add the marketplace first:
+
+```bash
+claude plugin marketplace add mdpsec/bug-bounty-hunting-prompts && claude plugin install bug-bounty-hunting@bug-bounty-hunting-prompts
+```
 
 Codex:
 
@@ -77,13 +82,19 @@ Codex:
 codex plugin marketplace add mdpsec/bug-bounty-hunting-prompts && codex plugin add bug-bounty-hunting@bug-bounty-hunting-prompts
 ```
 
+Codex reads [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json) and
+the root [`plugin.json`](plugin.json). Claude Code reads [`.claude-plugin/`](.claude-plugin/).
+
 Any other agent that reads `<dir>/<skill>/SKILL.md`:
 
 ```bash
 git clone https://github.com/mdpsec/bug-bounty-hunting-prompts && ./bug-bounty-hunting-prompts/install.sh <skills-dir>
 ```
 
-`install.sh claude` and `install.sh codex` target those agents' user skill folders.
+`install.sh claude` targets Claude Code's user skills. `install.sh codex` targets
+`~/.agents/skills`, where current Codex reads user skills. `install.sh codex-legacy`
+targets the older `~/.codex/skills`. Codex reads both and shows a skill twice when
+both hold it, so keep one: `install.sh --remove codex-legacy`.
 
 `bb-triage-gate` also works on its own. Point it at any draft report and ask whether
 it is worth submitting. Without live access it runs a desk check, which can reject a
@@ -93,6 +104,25 @@ Installing does not replace adaptation. The skills still need your own integrati
 from [`ADAPTATION.md`](ADAPTATION.md), and they mark the ones you lack `BLOCKED`.
 `phases/` stays the source of truth: edit a phase there, then run
 `scripts/sync-skills.sh` to refresh the copies under `skills/`.
+
+### Updates and releases
+
+Releases are tagged `bug-bounty-hunting--v<version>` and published as GitHub
+releases. Installed plugins update only when the version changes:
+
+- Claude Code: `claude plugin update bug-bounty-hunting@bug-bounty-hunting-prompts`,
+  or turn on auto-update for the marketplace in `/plugin`.
+- Codex: `codex plugin marketplace upgrade bug-bounty-hunting-prompts`.
+- `install.sh` copies: `git pull`, then run `install.sh` again.
+
+To stay on one release, add the marketplace at its tag:
+`claude plugin marketplace add mdpsec/bug-bounty-hunting-prompts#bug-bounty-hunting--v1.0.0`
+or `codex plugin marketplace add mdpsec/bug-bounty-hunting-prompts --ref bug-bounty-hunting--v1.0.0`.
+
+To cut a release, bump `version` in both [`plugin.json`](plugin.json) and
+[`.claude-plugin/plugin.json`](.claude-plugin/plugin.json), merge, then tag and
+publish: `claude plugin tag --push` and
+`gh release create bug-bounty-hunting--v<version> --generate-notes`.
 
 ## How to use the prompts
 

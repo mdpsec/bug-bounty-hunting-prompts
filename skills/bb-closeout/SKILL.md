@@ -11,6 +11,8 @@ runner normally provides.
 
 ## Before you start
 
+- Authorized, in-scope assets only. No new testing and nothing destructive. Cleanup
+  stops or releases only what this run owns.
 - Substitute the runner fields this prompt uses: `{{target}}`, `{{scope}}`,
   `{{platform}}`, `{{handle}}`, `{{target_norm}}`. Take them from the user or the
   run's scope file. Ask once for anything missing.

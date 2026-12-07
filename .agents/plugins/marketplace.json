@@ -1,0 +1,21 @@
+{
+  "name": "bug-bounty-hunting-prompts",
+  "interface": {
+    "displayName": "Bug Bounty Hunting Prompts"
+  },
+  "plugins": [
+    {
+      "name": "bug-bounty-hunting",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "description": "Evidence-first web bug bounty hunting workflow as phase skills, including a standalone submit-or-not triage gate.",
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Security"
+    }
+  ]
+}

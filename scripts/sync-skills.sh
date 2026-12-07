@@ -4,7 +4,8 @@
 # skill cannot reach ../../phases at runtime.
 #
 #   scripts/sync-skills.sh          write the copies
-#   scripts/sync-skills.sh --check  fail if a copy is stale or a skill is malformed
+#   scripts/sync-skills.sh --check  fail if a copy is stale, a skill is malformed,
+#                                   or the plugin manifests disagree
 #
 # phases/ and ADAPTATION.md are the source of truth. Never edit the copies under
 # skills/*/references/ or skills/*/ADAPTATION.md by hand.
@@ -111,5 +112,24 @@ for p in "$ROOT"/phases/*.md; do
   esac
 done
 
+# Plugin manifests. Claude Code reads .claude-plugin/, Codex reads the root
+# plugin.json and .agents/plugins/marketplace.json. Each agent reads its own
+# version, so a release must bump both plugin.json files.
+first() { sed -n "s/^ *\"$2\": *\"\([^\"]*\)\".*/\1/p" "$ROOT/$1" 2>/dev/null | head -1; }
+for f in plugin.json .claude-plugin/plugin.json .claude-plugin/marketplace.json .agents/plugins/marketplace.json; do
+  [ -f "$ROOT/$f" ] || err "$f is missing"
+done
+plugin_name="$(first .claude-plugin/plugin.json name)"
+version="$(first .claude-plugin/plugin.json version)"
+[ "$(first plugin.json name)" = "$plugin_name" ] || err "plugin.json and .claude-plugin/plugin.json names differ"
+[ "$(first plugin.json version)" = "$version" ] || err "plugin.json and .claude-plugin/plugin.json versions differ"
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || err ".claude-plugin/plugin.json version '$version' is not x.y.z"
+[ "$(first .claude-plugin/marketplace.json name)" = "$(first .agents/plugins/marketplace.json name)" ] \
+  || err "the two marketplace.json files have different names"
+for f in .claude-plugin/marketplace.json .agents/plugins/marketplace.json; do
+  grep -q "\"name\": *\"$plugin_name\"" "$ROOT/$f" 2>/dev/null || err "$f does not list plugin '$plugin_name'"
+  grep -q '"version"' "$ROOT/$f" 2>/dev/null && err "$f sets a version. Keep versions in the plugin.json files only"
+done
+
 [ "$fail" -eq 0 ] || exit 1
-[ "$CHECK" -eq 1 ] && echo "skills in sync" || echo "skills synced"
+[ "$CHECK" -eq 1 ] && echo "skills and manifests in sync (v$version)" || echo "skills synced (v$version)"

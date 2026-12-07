@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Copy the skills into an agent's skills directory.
 #
-#   ./install.sh claude        ${CLAUDE_CONFIG_DIR:-~/.claude}/skills
-#   ./install.sh codex         ${CODEX_HOME:-~/.codex}/skills
-#   ./install.sh <dir>         any agent that reads <dir>/<skill>/SKILL.md
+#   ./install.sh claude          ${CLAUDE_CONFIG_DIR:-~/.claude}/skills
+#   ./install.sh codex           ~/.agents/skills (current Codex user skills)
+#   ./install.sh codex-legacy    ${CODEX_HOME:-~/.codex}/skills (older Codex)
+#   ./install.sh <dir>           any agent that reads <dir>/<skill>/SKILL.md
+#   ./install.sh --remove <target>   remove skills this script installed there
 #
 # Claude Code and Codex can also install the plugin directly. See README.md.
 # Reinstalling replaces only skill folders this script installed earlier,
@@ -12,14 +14,45 @@ set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")" && pwd)/skills"
 MARKER=".installed-by-bug-bounty-hunting-prompts"
+CODEX_DIR="$HOME/.agents/skills"
+CODEX_LEGACY_DIR="${CODEX_HOME:-$HOME/.codex}/skills"
+
+usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; }
+
+resolve() {
+  case "$1" in
+    claude)       echo "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills" ;;
+    codex)        echo "$CODEX_DIR" ;;
+    codex-legacy) echo "$CODEX_LEGACY_DIR" ;;
+    *)            echo "$1" ;;
+  esac
+}
+
+# Skill folders under $1 that this script installed.
+owned() {
+  for d in "$1"/*/; do
+    [ -f "$d/$MARKER" ] && basename "$d"
+  done
+  return 0
+}
 
 case "${1:-}" in
-  claude) DEST="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills" ;;
-  codex)  DEST="${CODEX_HOME:-$HOME/.codex}/skills" ;;
-  ""|-h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-  *)      DEST="$1" ;;
+  ""|-h|--help) usage; exit 0 ;;
+  --remove)
+    [ -n "${2:-}" ] || { usage; exit 2; }
+    DEST="$(resolve "$2")"
+    found=0
+    for name in $(owned "$DEST"); do
+      rm -rf "${DEST:?}/$name"
+      echo "removed $name"
+      found=1
+    done
+    [ "$found" -eq 1 ] || echo "Nothing installed by this script in $DEST."
+    exit 0
+    ;;
 esac
 
+DEST="$(resolve "$1")"
 [ -d "$SRC" ] || { echo "ERROR: $SRC not found. Run from a clone of this repository." >&2; exit 1; }
 mkdir -p "$DEST"
 
@@ -41,12 +74,21 @@ for skill in "$SRC"/*/; do
 done
 
 # Remove skills this script installed earlier that the pack no longer ships.
-for old in "$DEST"/*/; do
-  [ -f "$old/$MARKER" ] || continue
-  name="$(basename "$old")"
+for name in $(owned "$DEST"); do
   [ -d "$SRC/$name" ] && continue
   rm -rf "${DEST:?}/$name"
   echo "removed $name (no longer in the pack)"
 done
 
 echo "Done: $(ls -d "$SRC"/*/ | wc -l | tr -d ' ') skills in $DEST. Start a new agent session to load them."
+
+# Codex reads both its current and legacy folders and shows same-name skills twice.
+case "$DEST" in
+  "$CODEX_DIR")        other="$CODEX_LEGACY_DIR"; flag=codex-legacy ;;
+  "$CODEX_LEGACY_DIR") other="$CODEX_DIR"; flag=codex ;;
+  *)                   other="" ;;
+esac
+if [ -n "$other" ] && [ -n "$(owned "$other")" ]; then
+  echo "NOTE: Codex also reads $other, which holds an older copy of these skills."
+  echo "      Remove it so each skill appears once: ./install.sh --remove $flag"
+fi
