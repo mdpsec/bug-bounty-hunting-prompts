@@ -28,6 +28,9 @@ resolve() {
   esac
 }
 
+# Physical path of $1 when it exists, else $1 without trailing slashes.
+canon() { if [ -d "$1" ]; then (cd "$1" && pwd -P); else printf '%s\n' "${1%/}"; fi; }
+
 # Skill folders under $1 that this script installed.
 owned() {
   for d in "$1"/*/; do
@@ -52,6 +55,9 @@ case "${1:-}" in
     ;;
 esac
 
+case "$1" in
+  -*) echo "ERROR: unknown option $1" >&2; usage; exit 2 ;;
+esac
 DEST="$(resolve "$1")"
 [ -d "$SRC" ] || { echo "ERROR: $SRC not found. Run from a clone of this repository." >&2; exit 1; }
 mkdir -p "$DEST"
@@ -83,12 +89,15 @@ done
 echo "Done: $(ls -d "$SRC"/*/ | wc -l | tr -d ' ') skills in $DEST. Start a new agent session to load them."
 
 # Codex reads both its current and legacy folders and shows same-name skills twice.
-case "$DEST" in
-  "$CODEX_DIR")        other="$CODEX_LEGACY_DIR"; flag=codex-legacy ;;
-  "$CODEX_LEGACY_DIR") other="$CODEX_DIR"; flag=codex ;;
-  *)                   other="" ;;
-esac
+here="$(canon "$DEST")"; current="$(canon "$CODEX_DIR")"; legacy="$(canon "$CODEX_LEGACY_DIR")"
+other=""
+if [ "$current" != "$legacy" ]; then
+  case "$here" in
+    "$current") other="$CODEX_LEGACY_DIR"; flag=codex-legacy ;;
+    "$legacy")  other="$CODEX_DIR"; flag=codex ;;
+  esac
+fi
 if [ -n "$other" ] && [ -n "$(owned "$other")" ]; then
-  echo "NOTE: Codex also reads $other, which holds an older copy of these skills."
+  echo "NOTE: Codex also reads $other, which holds another copy of these skills."
   echo "      Remove it so each skill appears once: ./install.sh --remove $flag"
 fi

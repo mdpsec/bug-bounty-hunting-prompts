@@ -107,21 +107,29 @@ from [`ADAPTATION.md`](ADAPTATION.md), and they mark the ones you lack `BLOCKED`
 
 ### Updates and releases
 
-Releases are tagged `bug-bounty-hunting--v<version>` and published as GitHub
-releases. Installed plugins update only when the version changes:
+Releases are tagged `bug-bounty-hunting--v<version>`, starting at 1.0.0, and
+published as GitHub releases. The two agents update differently:
 
-- Claude Code: `claude plugin update bug-bounty-hunting@bug-bounty-hunting-prompts`,
+- Claude Code moves only when the version changes. Update with
+  `claude plugin marketplace update bug-bounty-hunting-prompts && claude plugin update bug-bounty-hunting@bug-bounty-hunting-prompts`,
   or turn on auto-update for the marketplace in `/plugin`.
-- Codex: `codex plugin marketplace upgrade bug-bounty-hunting-prompts`.
+- Codex follows the branch it was added from.
+  `codex plugin marketplace upgrade bug-bounty-hunting-prompts` brings in every new
+  commit on `main`, released or not. For releases only, add the marketplace at a
+  release tag instead.
 - `install.sh` copies: `git pull`, then run `install.sh` again.
 
 To stay on one release, add the marketplace at its tag:
 `claude plugin marketplace add mdpsec/bug-bounty-hunting-prompts#bug-bounty-hunting--v1.0.0`
 or `codex plugin marketplace add mdpsec/bug-bounty-hunting-prompts --ref bug-bounty-hunting--v1.0.0`.
+To move a pinned Codex install to a newer release, run
+`codex plugin marketplace remove bug-bounty-hunting-prompts`, add it again at the new
+tag, then run `codex plugin add bug-bounty-hunting@bug-bounty-hunting-prompts`.
 
 To cut a release, bump `version` in both [`plugin.json`](plugin.json) and
-[`.claude-plugin/plugin.json`](.claude-plugin/plugin.json), merge, then tag and
-publish: `claude plugin tag --push` and
+[`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) and run
+`scripts/sync-skills.sh --check`, which fails when the two disagree. Merge, then
+tag and publish: `claude plugin tag --push` and
 `gh release create bug-bounty-hunting--v<version> --generate-notes`.
 
 ## How to use the prompts

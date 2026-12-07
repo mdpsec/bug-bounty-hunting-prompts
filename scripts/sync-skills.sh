@@ -115,21 +115,48 @@ done
 # Plugin manifests. Claude Code reads .claude-plugin/, Codex reads the root
 # plugin.json and .agents/plugins/marketplace.json. Each agent reads its own
 # version, so a release must bump both plugin.json files.
-first() { sed -n "s/^ *\"$2\": *\"\([^\"]*\)\".*/\1/p" "$ROOT/$1" 2>/dev/null | head -1; }
-for f in plugin.json .claude-plugin/plugin.json .claude-plugin/marketplace.json .agents/plugins/marketplace.json; do
-  [ -f "$ROOT/$f" ] || err "$f is missing"
-done
-plugin_name="$(first .claude-plugin/plugin.json name)"
-version="$(first .claude-plugin/plugin.json version)"
-[ "$(first plugin.json name)" = "$plugin_name" ] || err "plugin.json and .claude-plugin/plugin.json names differ"
-[ "$(first plugin.json version)" = "$version" ] || err "plugin.json and .claude-plugin/plugin.json versions differ"
-[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || err ".claude-plugin/plugin.json version '$version' is not x.y.z"
-[ "$(first .claude-plugin/marketplace.json name)" = "$(first .agents/plugins/marketplace.json name)" ] \
-  || err "the two marketplace.json files have different names"
-for f in .claude-plugin/marketplace.json .agents/plugins/marketplace.json; do
-  grep -q "\"name\": *\"$plugin_name\"" "$ROOT/$f" 2>/dev/null || err "$f does not list plugin '$plugin_name'"
-  grep -q '"version"' "$ROOT/$f" 2>/dev/null && err "$f sets a version. Keep versions in the plugin.json files only"
-done
+command -v python3 >/dev/null || { echo "ERROR: python3 is required to check the plugin manifests" >&2; exit 1; }
+if ! version="$(python3 - "$ROOT" <<'PY'
+import json, re, sys
+root = sys.argv[1]
+errors = []
+def load(path):
+    try:
+        with open(f"{root}/{path}") as f:
+            return json.load(f)
+    except (OSError, ValueError) as e:
+        errors.append(f"{path}: {e}")
+        return {}
+claude, portable = load(".claude-plugin/plugin.json"), load("plugin.json")
+claude_mkt, codex_mkt = load(".claude-plugin/marketplace.json"), load(".agents/plugins/marketplace.json")
+name, version = claude.get("name"), claude.get("version", "")
+if portable.get("name") != name:
+    errors.append("plugin.json and .claude-plugin/plugin.json names differ")
+if portable.get("version") != version:
+    errors.append("plugin.json and .claude-plugin/plugin.json versions differ")
+if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+    errors.append(f".claude-plugin/plugin.json version '{version}' is not x.y.z")
+if claude_mkt.get("name") != codex_mkt.get("name"):
+    errors.append("the two marketplace.json files have different names")
+for path, mkt in ((".claude-plugin/marketplace.json", claude_mkt), (".agents/plugins/marketplace.json", codex_mkt)):
+    entries = [e for e in mkt.get("plugins", []) if e.get("name") == name]
+    if not entries:
+        errors.append(f"{path} does not list plugin '{name}'")
+    for e in entries:
+        if "version" in e:
+            errors.append(f"{path} sets a version on '{name}'. Keep versions in the plugin.json files only")
+        if mkt is codex_mkt:
+            policy = e.get("policy", {})
+            if not policy.get("installation") or not policy.get("authentication") or not e.get("category"):
+                errors.append(f"{path} entry '{name}' needs policy.installation, policy.authentication and category")
+for e in errors:
+    print(f"ERROR: {e}", file=sys.stderr)
+print(version)
+sys.exit(1 if errors else 0)
+PY
+)"; then
+  fail=1
+fi
 
 [ "$fail" -eq 0 ] || exit 1
 [ "$CHECK" -eq 1 ] && echo "skills and manifests in sync (v$version)" || echo "skills synced (v$version)"
