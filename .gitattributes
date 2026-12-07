@@ -1,0 +1,4 @@
+# Synced copies of phases/ and ADAPTATION.md. Edit the originals, then run
+# scripts/sync-skills.sh. Collapsed in GitHub diffs.
+skills/*/references/*.md linguist-generated=true
+skills/*/ADAPTATION.md linguist-generated=true

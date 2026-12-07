@@ -34,26 +34,65 @@ infrastructure details into these prompt files.
 
 The public release contains this sequence:
 
-| Phase | File | Purpose |
-| --- | --- | --- |
-| 0 | [`phase-00-recon.md`](phases/phase-00-recon.md) | Lightweight surface map |
-| 1 | [`phase-01-access.md`](phases/phase-01-access.md) | Account setup and authenticated access |
-| 2 | [`phase-02-sweep.md`](phases/phase-02-sweep.md) | Broad endpoint and vulnerability-class sweep |
-| 3 | [`phase-03-closeout.md`](phases/phase-03-closeout.md) | Validate the sweep handoff and release resources |
-| 4a | [`phase-04a-scope.md`](phases/phase-04a-scope.md) | Scope-only context |
-| 4b | [`phase-04b-browser-walk.md`](phases/phase-04b-browser-walk.md) | Authenticated browser walk |
-| 5a | [`phase-05a-scope.md`](phases/phase-05a-scope.md) | Scope-only context for the critical hunt |
-| 5b | [`phase-05b-critical.md`](phases/phase-05b-critical.md) | Critical-impact hunting |
-| 6 | [`phase-06-triage.md`](phases/phase-06-triage.md) | Initial triage and deduplication |
-| 7 | [`phase-07-validate-escalate.md`](phases/phase-07-validate-escalate.md) | Validate and escalate findings |
-| 8 | [`phase-08-verify-escalate.md`](phases/phase-08-verify-escalate.md) | Independent verification and escalation |
-| 8a | [`phase-08a-independent-escalation.md`](phases/phase-08a-independent-escalation.md) | One read-only pre-gate escalation pass |
-| 9 | [`phase-09-triage-gate.md`](phases/phase-09-triage-gate.md) | Independent live triage gate |
-| 10 | [`phase-10-self-duplicate-check.md`](phases/phase-10-self-duplicate-check.md) | Same-program duplicate convergence |
+| Phase | File | Purpose | Skill |
+| --- | --- | --- | --- |
+| 0 | [`phase-00-recon.md`](phases/phase-00-recon.md) | Lightweight surface map | `bb-recon` |
+| 1 | [`phase-01-access.md`](phases/phase-01-access.md) | Account setup and authenticated access | `bb-access` |
+| 2 | [`phase-02-sweep.md`](phases/phase-02-sweep.md) | Broad endpoint and vulnerability-class sweep | `bb-sweep` |
+| 3 | [`phase-03-closeout.md`](phases/phase-03-closeout.md) | Validate the sweep handoff and release resources | `bb-closeout` |
+| 4a | [`phase-04a-scope.md`](phases/phase-04a-scope.md) | Scope-only context | `bb-browser-walk` |
+| 4b | [`phase-04b-browser-walk.md`](phases/phase-04b-browser-walk.md) | Authenticated browser walk | `bb-browser-walk` |
+| 5a | [`phase-05a-scope.md`](phases/phase-05a-scope.md) | Scope-only context for the critical hunt | `bb-critical-hunt` |
+| 5b | [`phase-05b-critical.md`](phases/phase-05b-critical.md) | Critical-impact hunting | `bb-critical-hunt` |
+| 6 | [`phase-06-triage.md`](phases/phase-06-triage.md) | Initial triage and deduplication | `bb-triage` |
+| 7 | [`phase-07-validate-escalate.md`](phases/phase-07-validate-escalate.md) | Validate and escalate findings | `bb-validate-escalate` |
+| 8 | [`phase-08-verify-escalate.md`](phases/phase-08-verify-escalate.md) | Independent verification and escalation | `bb-verify-escalate` |
+| 8a | [`phase-08a-independent-escalation.md`](phases/phase-08a-independent-escalation.md) | One read-only pre-gate escalation pass | `bb-pre-gate-escalation` |
+| 9 | [`phase-09-triage-gate.md`](phases/phase-09-triage-gate.md) | Independent live triage gate | `bb-triage-gate` |
+| 10 | [`phase-10-self-duplicate-check.md`](phases/phase-10-self-duplicate-check.md) | Same-program duplicate convergence | `bb-duplicate-check` |
 
 The duplicate second critical branch and duplicate second independent escalation
 branch are not included in this public sequence. The browser-walk phase remains
 available as an optional browser-focused stage.
+
+## Install as skills
+
+Each phase is also packaged as an agent skill under [`skills/`](skills/). The agent
+picks the right phase from the skill descriptions, or you call one by name. Plugin
+installs prefix the names, for example `bug-bounty-hunting:bb-hunt`. Start with
+`bb-hunt`: it routes to the next phase and runs the adaptation preflight.
+
+Claude Code, one line:
+
+```bash
+claude plugin install bug-bounty-hunting --marketplace mdpsec/bug-bounty-hunting-prompts
+```
+
+Inside a session (Claude Code 2.1.275 or later), the same thing is
+`/plugin install bug-bounty-hunting --marketplace mdpsec/bug-bounty-hunting-prompts`.
+
+Codex:
+
+```bash
+codex plugin marketplace add mdpsec/bug-bounty-hunting-prompts && codex plugin add bug-bounty-hunting@bug-bounty-hunting-prompts
+```
+
+Any other agent that reads `<dir>/<skill>/SKILL.md`:
+
+```bash
+git clone https://github.com/mdpsec/bug-bounty-hunting-prompts && ./bug-bounty-hunting-prompts/install.sh <skills-dir>
+```
+
+`install.sh claude` and `install.sh codex` target those agents' user skill folders.
+
+`bb-triage-gate` also works on its own. Point it at any draft report and ask whether
+it is worth submitting. Without live access it runs a desk check, which can reject a
+report but never passes one.
+
+Installing does not replace adaptation. The skills still need your own integrations
+from [`ADAPTATION.md`](ADAPTATION.md), and they mark the ones you lack `BLOCKED`.
+`phases/` stays the source of truth: edit a phase there, then run
+`scripts/sync-skills.sh` to refresh the copies under `skills/`.
 
 ## How to use the prompts
 

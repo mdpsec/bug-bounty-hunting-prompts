@@ -1,0 +1,17 @@
+{
+  "name": "bug-bounty-hunting-prompts",
+  "owner": {
+    "name": "mdpsec"
+  },
+  "metadata": {
+    "description": "Bug bounty hunting prompt pack as installable agent skills."
+  },
+  "plugins": [
+    {
+      "name": "bug-bounty-hunting",
+      "source": "./",
+      "description": "Evidence-first web bug bounty hunting workflow as phase skills, including a standalone submit-or-not triage gate.",
+      "category": "security"
+    }
+  ]
+}
