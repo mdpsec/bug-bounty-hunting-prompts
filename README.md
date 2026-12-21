@@ -1,5 +1,16 @@
 # Bug Bounty Hunting Prompts
 
+> **Note: Legacy Workflow (Reference Only)**
+>
+> This repo contains the **Phase 0-10 linear workflow** I originally used to get past $200k in bug bounties. I no longer run or actively maintain this phase-based approach. I scrapped it and rebuilt my hunting system (`BBHunt`) from scratch around a live intent graph, frontier queue, and multi-model triage gates.
+>
+> - **Why I threw this out and what broke at scale:** [Read the full rebuild write-up on X](https://x.com/mdp_sec/status/2132319707479093665)
+> - **All write-ups and data breakdowns:** [x.com/mdp_sec/articles](https://x.com/mdp_sec/articles)
+> - **Test your own hunting agent on black-box web labs (free):** [ctf.blackboxarena.ai](https://ctf.blackboxarena.ai/) | [BB Arena Leaderboard](https://blackboxarena.ai/)
+> - **Free bug bounty scope tracker and platform stats:** [huntdeck.io](https://huntdeck.io/)
+>
+> Leaving this repo up as-is because it is still useful as a starter reference (and `bb-triage-gate` works cleanly on its own). My new `BBHunt` system is private and will not be open-sourced here.
+
 Reusable prompt files for building a structured, evidence-first web bug bounty
 hunting workflow.
 
@@ -160,5 +171,4 @@ through the program's responsible disclosure channel.
 
 ## Status
 
-This is a reference prompt pack. It is expected to evolve as hunters adapt it
-to different agents, tools, and program rules.
+**Legacy / Frozen.** This repository is preserved as-is as a public reference of my original Phase 0-10 prompt workflow. I have moved to a completely rebuilt private system (`BBHunt`) and will not be adding new phases or actively maintaining this pack. Follow [@mdp_sec](https://x.com/mdp_sec) for current research, [BB Arena](https://blackboxarena.ai/) benchmarks, and [X Articles](https://x.com/mdp_sec/articles).
